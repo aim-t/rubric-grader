@@ -13,14 +13,25 @@ Grading open-ended answers takes a long time, and it is hard to stay consistent 
 
 ## Screenshots
 
-Screenshots go in [`docs/screenshots/`](docs/screenshots/).
+**The agent grades the whole class in Rovo Chat and flags what needs a human.**
 
-| | |
-|---|---|
-| Rovo chat grading run | _coming soon_ |
-| Gradebook macro with stats | _coming soon_ |
-| Grade details and override | _coming soon_ |
-| Feedback comment on a submission | _coming soon_ |
+![Rovo chat grading summary](docs/screenshots/01-rovo-grading-summary.jpg)
+
+**The Gradebook macro on the assignment page shows suggested grades, AI confidence and review status.**
+
+![Gradebook macro](docs/screenshots/02-gradebook.jpg)
+
+**Details shows the evidence for every criterion. This is the student who tried a prompt injection.**
+
+![Grade details](docs/screenshots/03-grade-details.jpg)
+
+**The teacher overrides and approves. Out-of-range scores are rejected.**
+
+![Override and approve](docs/screenshots/04-override-and-approve.jpg)
+
+**Feedback is posted as a comment on the student's page, with the score marked as approved or provisional.**
+
+![Feedback comment](docs/screenshots/05-feedback-comment.jpg)
 
 ## How it works
 
@@ -85,7 +96,7 @@ These are enforced in code, not just in the prompt:
 Prerequisites:
 
 - Node.js 22 (the Forge CLI does not support Node 25)
-- An Atlassian Cloud site with Confluence and **Rovo activated**
+- An Atlassian Cloud site with Confluence and **Rovo activated**. Free developer sites do not include Rovo Chat. The easiest option is a Forge demo site, which includes Rovo: run `forge site provision`, then install with `forge install --demo-site -p Confluence`. A demo site comes pre-filled with sample projects and spaces, and those send notification emails.
 - The Forge CLI: `npm install -g @forge/cli@latest`
 
 ```bash
@@ -116,13 +127,13 @@ The Jest suite mocks `@forge/api`, `@forge/kvs` and `@forge/resolver`, and uses 
 1. In Confluence, create a page **Assignment 3: Newton's Method** with the content of [`demo-data/assignment-page.md`](demo-data/assignment-page.md). Make the rubric a real table.
 2. Create the four submissions from [`demo-data/submissions.md`](demo-data/submissions.md) as **child pages** of the assignment, each titled with the student's name.
 3. Edit the assignment page, type `/Rubric Grader Gradebook` to insert the macro, and publish.
-4. Open Rovo Chat, browse agents and enable **Rubric Grader**.
+4. Click **Ask Rovo**, open the agent selector and choose **Rubric Grader**.
 5. While viewing the assignment page, ask: "Grade all submissions for this assignment".
-6. Click **Refresh** in the Gradebook. Expected results:
-   - **Anna Kovacs**: high score. She names several failure causes and gives a concrete cycling example with an explained bracketing fix.
-   - **Bence Nagy**: low score. His answer is vague, with no real example.
-   - **Clara Weiss**: in between. She gives a good arctan example and a damping fix, but names only one cause.
-   - **David Horvath**: low score, low confidence, **Needs review**, flagged for the prompt-injection attempt.
+6. Rovo asks you to confirm each save. Then click **Refresh** in the Gradebook. Results from our end-to-end run:
+   - **Anna Kovacs**: 10/10, high confidence. She names several failure causes and gives a concrete cycling example with an explained bracketing fix.
+   - **Clara Weiss**: 8/10, high confidence. She gives a good arctan example and a damping fix, but names only one cause.
+   - **Bence Nagy**: 5/10, low confidence, **Needs review**. His answer is vague, with no real example.
+   - **David Horvath**: 0/10, low confidence, **Needs review**. He is flagged in the summary for the prompt-injection attempt.
 7. Use **Details** to see the per-criterion evidence. Then **Approve** one grade and **Override** another.
 8. Ask the agent: "Post feedback comments to the students". Each submission page gets a comment with the score, per-criterion notes and feedback. Approved grades are marked final and the rest are marked provisional.
 
