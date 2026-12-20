@@ -20,7 +20,11 @@ const App = () => {
   const [grades, setGrades] = useState(null);
   const [error, setError] = useState(null);
   const [expanded, setExpanded] = useState(null);
+  // The override field is uncontrolled: a controlled value round-trips through the
+  // Forge bridge and can drop keystrokes when typing fast. Remount it to clear it.
   const [overrides, setOverrides] = useState({});
+  const [fieldVersion, setFieldVersion] = useState(0);
+  const [notice, setNotice] = useState(null);
   const [forbidden, setForbidden] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -45,6 +49,7 @@ const App = () => {
   const run = async (fn) => {
     setBusy(true);
     setActionError(null);
+    setNotice(null);
     try {
       await fn();
     } catch (e) {
@@ -61,8 +66,11 @@ const App = () => {
     run(async () => {
       const score = overrides[submissionPageId];
       if (score === undefined || score === '') throw new Error('Enter a score first.');
-      replace(await invoke('overrideScore', { submissionPageId, score }));
+      const updated = await invoke('overrideScore', { submissionPageId, score });
+      replace(updated);
       setOverrides((o) => ({ ...o, [submissionPageId]: '' }));
+      setFieldVersion((v) => v + 1);
+      setNotice(`Saved ${updated.finalScore}/${updated.maxScore} for ${updated.studentName}.`);
     });
 
   const refreshButton = <Button appearance="subtle" onClick={load}>Refresh</Button>;
@@ -147,6 +155,9 @@ const App = () => {
       {actionError && (
         <SectionMessage appearance="error" title="Action failed"><Text>{actionError}</Text></SectionMessage>
       )}
+      {notice && (
+        <SectionMessage appearance="success"><Text>{notice}</Text></SectionMessage>
+      )}
       <DynamicTable head={head} rows={rows} />
       {selected && (
         <Box padding="space.200" backgroundColor="color.background.neutral">
@@ -160,7 +171,7 @@ const App = () => {
               <Textfield
                 type="number"
                 placeholder={`Override score (max ${selected.maxScore})`}
-                value={overrides[selected.submissionPageId] ?? ''}
+                key={`${selected.submissionPageId}-${fieldVersion}`}
                 onChange={(e) => setOverrides((o) => ({ ...o, [selected.submissionPageId]: e.target.value }))}
               />
               <Button isDisabled={busy} onClick={() => override(selected.submissionPageId)}>Save override</Button>

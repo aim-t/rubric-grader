@@ -30,10 +30,13 @@ const toNumber = (v) => {
 };
 const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), hi);
 
+// UI resolvers put the caller in context.accountId, Rovo actions in context.principal.accountId.
+export const accountIdFrom = (context) => context?.accountId || context?.principal?.accountId || null;
+
 // The app reads Confluence as itself, so check the calling user's own permissions.
 // The accountId comes from the Forge context, which the LLM cannot change.
 async function requirePermission(context, pageId, operation) {
-  if (!(await userCan(context?.accountId, pageId, operation))) {
+  if (!(await userCan(accountIdFrom(context), pageId, operation))) {
     const verb = operation === 'update' ? 'edit' : 'view';
     throw new Error(`You need permission to ${verb} page ${pageId} to do this.`);
   }
@@ -144,7 +147,7 @@ export async function saveGrade(payload, context) {
       confidence,
       feedback: String(payload.feedback ?? '').slice(0, MAX_FEEDBACK),
       status: confidence === 'low' ? 'needs-review' : 'suggested',
-      gradedBy: context?.accountId || null,
+      gradedBy: accountIdFrom(context),
       createdAt: new Date().toISOString(),
     });
     return {

@@ -1,6 +1,7 @@
 import Resolver from '@forge/resolver';
 import { listGrades, getGrade, updateGrade } from './grades';
 import { userCan } from './confluence';
+import { accountIdFrom } from './actions';
 
 const resolver = new Resolver();
 
@@ -12,7 +13,7 @@ const assignmentIdFrom = (context) => String(context?.extension?.content?.id || 
 async function requireTeacher(context) {
   const assignmentId = assignmentIdFrom(context);
   if (!assignmentId) throw new Error('The Gradebook must be placed on an assignment page.');
-  if (!(await userCan(context?.accountId, assignmentId, 'update'))) {
+  if (!(await userCan(accountIdFrom(context), assignmentId, 'update'))) {
     const err = new Error('Only people who can edit this assignment page can see the gradebook.');
     err.forbidden = true;
     throw err;
@@ -41,7 +42,7 @@ resolver.define('approveGrade', async ({ payload, context }) => {
   const assignmentId = await requireTeacher(context);
   return updateGrade(assignmentId, submissionIdFrom(payload), {
     status: 'approved',
-    approvedBy: context.accountId,
+    approvedBy: accountIdFrom(context),
   });
 });
 
@@ -60,7 +61,7 @@ resolver.define('overrideScore', async ({ payload, context }) => {
     finalScore: score,
     status: 'approved',
     overridden: true,
-    approvedBy: context.accountId,
+    approvedBy: accountIdFrom(context),
   });
 });
 

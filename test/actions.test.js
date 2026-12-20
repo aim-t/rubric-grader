@@ -11,6 +11,7 @@ const confluence = require('../src/backend/confluence');
 const {
   resolvePageId,
   escapeHtml,
+  accountIdFrom,
   fetchPage,
   listSubmissions,
   saveGrade,
@@ -61,6 +62,15 @@ describe('resolvePageId', () => {
   test('throws for a junk id when no page is open', () => {
     expect(() => resolvePageId('this page', {})).toThrow(/not a valid Confluence page ID/);
     expect(() => resolvePageId('', undefined)).toThrow();
+  });
+});
+
+describe('accountIdFrom', () => {
+  test('reads the caller from Rovo action context (principal) and resolver context', () => {
+    expect(accountIdFrom({ principal: { accountId: 'rovo-user' } })).toBe('rovo-user');
+    expect(accountIdFrom({ accountId: 'ui-user' })).toBe('ui-user');
+    expect(accountIdFrom({})).toBeNull();
+    expect(accountIdFrom(undefined)).toBeNull();
   });
 });
 
@@ -183,6 +193,13 @@ describe('saveGrade', () => {
     expect(res.saved).toBe(false);
     expect(res.error).toMatch(/numeric/);
     expect(kvsMock.kvs.set).not.toHaveBeenCalled();
+  });
+
+  test('checks the Rovo caller from context.principal (real Rovo action shape)', async () => {
+    const res = await saveGrade(basePayload(), { principal: { accountId: 'rovo-teacher' }, installContext: 'x' });
+    expect(res.saved).toBe(true);
+    expect(confluence.userCan).toHaveBeenCalledWith('rovo-teacher', ASSIGNMENT, 'update');
+    expect((await getGrade(ASSIGNMENT, '201')).gradedBy).toBe('rovo-teacher');
   });
 
   test('refuses users who cannot edit the assignment page', async () => {
