@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Secrets and local environment
+.env
+.env.*
+*.pem
+*.key
+
+# Forge local and tunnel files
+.forge/
+.forge-tunnel/
+.tunnel/
+.forgerc
+.sandbox/
+
+# Build output, logs and archives
+dist/
+build/
+coverage/
+*.log
+npm-debug.log*
+rubric-grader.zip
+*.zip
+
+# OS and editor files
+.DS_Store
+.vscode/
+.idea/
